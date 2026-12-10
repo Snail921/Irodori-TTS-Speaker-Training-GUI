@@ -41,7 +41,7 @@ WHISPER_CLIENT = ROOT / "speaker_training_transcribe_client.py"
 AUDIO_EXTENSIONS = {".wav", ".flac", ".mp3", ".m4a", ".ogg", ".opus", ".aac", ".wma"}
 REVIEW_HEADERS = ["audio", "text", "approved", "asr_status", "notes"]
 APPROVED_METADATA_NAME = "approved_metadata.jsonl"
-UI_VERSION = "persistent-test-worker-v3 / 2026-10-06"
+UI_VERSION = "V5 Small"
 _JOB_LOCK = threading.RLock()
 _TEST_WORKER = None
 _OWNED_JOBS = {}
@@ -502,7 +502,7 @@ def _dataset_ready(speaker: str | None) -> tuple[bool, str]:
 
 
 def _manifest_fresh(speaker_dir: Path) -> bool:
-    manifest = speaker_dir / "train_manifest.jsonl"
+    manifest = speaker_dir / "train_manifest_v5.jsonl"
     approved_metadata = speaker_dir / APPROVED_METADATA_NAME
     if not manifest.is_file() or not approved_metadata.is_file():
         return False
@@ -548,14 +548,14 @@ def _default_checkpoint() -> str:
         ROOT / "models-cache" / "huggingface" / "hub",
         hf_home / "hub",
     ]
-    model_dirs = [
-        "models--Aratako--Irodori-TTS-v4.1-Small",
-        "models--Aratako--Irodori-TTS-v4-Small",
-    ]
+    model_dir = "models--Aratako--Irodori-TTS-v5-Small"
     candidates: list[Path] = []
     for cache_root in cache_roots:
-        for model_dir in model_dirs:
-            candidates.extend((cache_root / model_dir / "snapshots").glob("*/model.safetensors"))
+        snapshots = cache_root / model_dir / "snapshots"
+        pinned = snapshots / "3cb234a8a617ae9acfbb96daf86580800ba4e482" / "model.safetensors"
+        if pinned.is_file():
+            return str(pinned.resolve())
+        candidates.extend(snapshots.glob("*/model.safetensors"))
     candidates = sorted(
         {path.resolve() for path in candidates if path.is_file()},
         key=lambda path: path.stat().st_mtime_ns,
@@ -665,7 +665,7 @@ def _start_test(
         str(int(seed)),
     ]
     if str(caption).strip():
-        command += ["--caption", str(caption).strip()]
+        command += ["--style-caption", str(caption).strip()]
     message = _launch_job(speaker_dir.name, "test", command)
     return message, "", str(output_path), _test_audio_update(), "生成中です。完了後に自動再生します。", ""
 
@@ -971,9 +971,9 @@ def _start_prepare(speaker: str | None) -> tuple[str, str]:
         "--text-column",
         "text",
         "--output-manifest",
-        str(speaker_dir / "train_manifest.jsonl"),
+        str(speaker_dir / "train_manifest_v5.jsonl"),
         "--latent-dir",
-        str(speaker_dir / "latents"),
+        str(speaker_dir / "latents_v5"),
         "--device",
         "cuda",
         "--cache-dir",
@@ -1027,9 +1027,9 @@ def _start_training(
         str(GUI_PYTHON),
         str(IRODORI_ROOT / "train.py"),
         "--config",
-        str(IRODORI_ROOT / "configs" / "train_v4_small_speaker_inversion.yaml"),
+        str(IRODORI_ROOT / "configs" / "train_v5_small_speaker_inversion.yaml"),
         "--manifest",
-        str(speaker_dir / "train_manifest.jsonl"),
+        str(speaker_dir / "train_manifest_v5.jsonl"),
         "--init-checkpoint",
         str(checkpoint_path),
         "--output-dir",
@@ -1063,7 +1063,7 @@ def _speaker_status(speaker: str | None) -> str:
     metadata_count = len(_read_jsonl(speaker_dir / "metadata.jsonl"))
     approvals = _review_state(speaker_dir)
     approved_count = sum(approvals.values())
-    manifest_count = len(_read_jsonl(speaker_dir / "train_manifest.jsonl"))
+    manifest_count = len(_read_jsonl(speaker_dir / "train_manifest_v5.jsonl"))
     embeddings = list((EMBEDDING_ROOT / speaker_dir.name).rglob("*.speaker.safetensors")) if (EMBEDDING_ROOT / speaker_dir.name).is_dir() else []
     return (
         f"話者: {speaker_dir.name} | 音声: {audio_count} | 文字起こし: {metadata_count} | "
@@ -1083,8 +1083,8 @@ def _training_readiness(speaker: str | None) -> str:
     except Exception as exc:
         return str(exc)
     ready, detail = _dataset_ready(speaker)
-    manifest = speaker_dir / "train_manifest.jsonl"
-    latent_count = len(list((speaker_dir / "latents").glob("*.pt"))) if (speaker_dir / "latents").is_dir() else 0
+    manifest = speaker_dir / "train_manifest_v5.jsonl"
+    latent_count = len(list((speaker_dir / "latents_v5").glob("*.pt"))) if (speaker_dir / "latents_v5").is_dir() else 0
     return (
         f"レビュー: {'OK' if ready else 'NG'} — {detail}\n"
         f"manifest: {'最新' if _manifest_fresh(speaker_dir) else '未作成または古い'} "
@@ -1097,9 +1097,9 @@ def build_ui() -> gr.Blocks:
     initial = speakers[0] if speakers else None
     initial_embeddings = _embedding_choices(initial)
     initial_embedding = initial_embeddings[0] if initial_embeddings else None
-    with gr.Blocks(title="Irodori Speaker Training") as demo:
+    with gr.Blocks(title="Irodori V5 Small Speaker Training") as demo:
         gr.Markdown(
-            "# Irodori Speaker Training\n"
+            "# Irodori V5 Small Speaker Training\n"
             "文字起こし → 音声付きレビュー → manifest作成・Speaker Inversion学習 → チェックポイント比較を行います。\n\n"
             f"UI Version: `{UI_VERSION}`"
         )
@@ -1187,10 +1187,10 @@ def build_ui() -> gr.Blocks:
                 prepare_log = gr.Textbox(label="manifest作成ログ", lines=12, interactive=False)
 
                 with gr.Accordion("Speaker Inversion 学習設定", open=True):
-                    checkpoint = gr.Textbox(label="V4/V4.1-Small Base Model", value=_default_checkpoint())
+                    checkpoint = gr.Textbox(label="V5 Small Base Model", value=_default_checkpoint())
                     with gr.Row():
                         precision = gr.Dropdown(label="Precision", choices=["fp32", "bf16"], value="fp32")
-                        batch_size = gr.Number(label="Batch Size", value=16, precision=0)
+                        batch_size = gr.Number(label="Batch Size", value=8, precision=0)
                         grad_accum = gr.Number(label="Gradient Accumulation", value=1, precision=0)
                         num_workers = gr.Number(
                             label="DataLoader Workers（Windowsは0）",
@@ -1217,7 +1217,7 @@ def build_ui() -> gr.Blocks:
                     "テスト推論もGPUを使用するため、学習中や別のIrodori-TTS推論処理との同時実行は避けてください。"
                 )
                 test_checkpoint = gr.Textbox(
-                    label="V4/V4.1-Small Base Model",
+                    label="V5 Small Base Model",
                     value=_default_checkpoint(),
                 )
                 test_embedding_status = gr.Textbox(
@@ -1243,7 +1243,7 @@ def build_ui() -> gr.Blocks:
                     lines=3,
                 )
                 test_caption = gr.Textbox(
-                    label="Caption / 話し方の指示（任意）",
+                    label="Style Caption / 話し方の指示（任意）",
                     placeholder="例: 落ち着いた自然な声で、やわらかく話す。",
                     lines=2,
                 )

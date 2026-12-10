@@ -22,7 +22,9 @@ class WorkerTests(unittest.TestCase):
         command = ['python', 'infer.py', '--checkpoint', 'base', '--ref-embed', 'a',
                    '--text', 'test', '--output-wav', 'out.wav', '--model-device', 'cuda',
                    '--codec-device', 'cuda', '--model-precision', 'fp32', '--codec-precision', 'fp32']
+        command.extend(['--style-caption', '穏やかに話す'])
         session.synthesize(command)
+        self.assertEqual(runtime.synthesize.call_args.args[0]['style_caption'], '穏やかに話す')
         command[command.index('--ref-embed')+1] = 'b'
         session.synthesize(command)
         self.assertEqual(events, ['load'])

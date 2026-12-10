@@ -5,7 +5,7 @@
 ## Quick Start
 
 - Irodori-TTS本体をインストールし、GPU用のPython環境とベースモデルを準備します。
-- Whisperサーバーを起動します（既定ポート: `8000`）。
+- 新規の文字起こしを行う場合はWhisperサーバーを起動します（既定ポート: `8000`）。
 - 学習GUIのZIPをダウンロード・展開し、README記載の6ファイルを、`train.py` があるIrodori-TTSフォルダーへコピーします。
 - `speaker-training/<話者名>/audio/` に学習用の音声を入れます。
 - `start_speaker_training_gui.bat` をダブルクリックしてGUIを開きます。
@@ -16,7 +16,7 @@
 
 ## 1. 概要
 
-このGUIは、Irodori-TTS v4/v4.1のSpeaker Inversion学習を補助します。
+このGUIは、Irodori-TTS V5 SmallのSpeaker Inversion学習を補助します。
 
 1. 話者音声をWhisperサーバーで文字起こし
 2. 音声を再生しながら文章を確認・修正・承認
@@ -30,7 +30,7 @@ Irodori-TTS本体やモデルは同梱しません。manifest生成と学習に�
 - Windows 10またはWindows 11
 - [uv](https://docs.astral.sh/uv/)が実行可能
 - セットアップ済みの公式[Irodori-TTS](https://github.com/Aratako/Irodori-TTS)
-- 起動済みの[MiRai-Server-for-Whisper](https://github.com/Snail921/MiRai-Server-for-Whisper)
+- 新規文字起こしを行う場合は起動済みの[MiRai-Server-for-Whisper](https://github.com/Snail921/MiRai-Server-for-Whisper)
 - Irodori-TTSの学習に対応したGPUと十分な空き容量
 
 ## 3. インストール
@@ -74,11 +74,10 @@ GUI専用の環境は作成しません。同じフォルダーの本体環境�
 
 ## 4. 起動と終了
 
-Whisperサーバーを先に起動し、`start_speaker_training_gui.bat`をダブルクリックします。起動時に以下を確認します。
+`start_speaker_training_gui.bat`をダブルクリックします。起動時に以下を確認します。
 
 - 公式Irodori-TTSリポジトリと必要な学習ファイル
 - `uv`とIrodori-TTSのuv環境
-- Whisperサーバーの`/health`
 - GUI用ポート7862
 
 ブラウザーが開かない場合は<http://127.0.0.1:7862>を開きます。
@@ -143,7 +142,7 @@ manifest処理の完了後、ベースモデルと設定を確認して「Speake
 | 設定 | 既定値 |
 | --- | ---: |
 | Precision | `fp32` |
-| Batch Size | `16` |
+| Batch Size | `8` |
 | Gradient Accumulation | `1` |
 | DataLoader Workers | `0` |
 | Max Steps | `3000` |
@@ -151,7 +150,7 @@ manifest処理の完了後、ベースモデルと設定を確認して「Speake
 
 WindowsではDataLoader Workersを`0`にしてください。メモリ不足時はBatch Sizeを下げ、Gradient Accumulationを増やします。
 
-ベースモデル欄には`model.safetensors`へのパスを指定します。GUIは環境変数`IRODORI_CHECKPOINT`、両リポジトリ内の`models-cache`、Hugging Face標準キャッシュからv4.1/v4-Smallを探索します。
+ベースモデル欄には`model.safetensors`へのパスを指定します。GUIは環境変数`IRODORI_CHECKPOINT`、両リポジトリ内の`models-cache`、Hugging Face標準キャッシュからV5 Smallを探索します。
 
 学習結果：
 
@@ -166,7 +165,7 @@ speaker-embeddings\話者名\YYYYMMDD-HHMMSS\
 「4. テスト」では、学習中に保存された各`*.speaker.safetensors`を実際にTTSして聴き比べられます。
 
 1. 話者を選択し、「保存済みモデルを更新」を押します。
-2. テストするSpeaker Embeddingと、学習時に使用した系統のV4/V4.1-Smallベースモデルを指定します。
+2. テストするSpeaker Embeddingと、学習時に使用した系統のV5 Smallベースモデルを指定します。
 3. 好きな読み上げテキストを入力します。必要に応じてCaptionへ話し方を指定します。
 4. 「テスト音声を生成」を押します。
 5. 状態が`completed`、終了コードが`0`になると、生成音声がプレイヤーへ自動反映され再生されます。
@@ -205,7 +204,7 @@ start_speaker_training_gui.bat
 ベースモデルを指定：
 
 ```bat
-set "IRODORI_CHECKPOINT=D:\models\Irodori-TTS-v4.1-Small\model.safetensors"
+set "IRODORI_CHECKPOINT=D:\models\Irodori-TTS-v5-Small\model.safetensors"
 start_speaker_training_gui.bat
 ```
 
@@ -220,9 +219,9 @@ speaker-training\話者名\
 ├─ transcription_review.csv
 ├─ review_state.json
 ├─ approved_metadata.jsonl
-├─ train_manifest.jsonl
+├─ train_manifest_v5.jsonl
 ├─ transcriptions\
-├─ latents\
+├─ latents_v5\
 └─ .jobs\
 
 speaker-embeddings\話者名\日時\

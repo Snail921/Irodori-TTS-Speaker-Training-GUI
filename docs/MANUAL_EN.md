@@ -5,7 +5,7 @@
 ## Quick Start
 
 - Install Irodori-TTS and prepare its GPU Python environment and base model.
-- Start the Whisper server (default port: `8000`).
+- For new transcriptions, start the Whisper server (default port: `8000`).
 - Download and extract the training GUI ZIP. Copy the six files listed in the README into the Irodori-TTS folder containing `train.py`.
 - Place training audio in `speaker-training/<speaker>/audio/`.
 - Double-click `start_speaker_training_gui.bat` to open the GUI.
@@ -16,7 +16,7 @@
 
 ## 1. Overview
 
-This GUI assists with Speaker Inversion training for Irodori-TTS v4/v4.1.
+This GUI assists with Speaker Inversion training for Irodori-TTS V5 Small.
 
 1. Transcribe speaker audio through a Whisper server.
 2. Listen to each clip while reviewing, editing, and approving its transcript.
@@ -30,7 +30,7 @@ Irodori-TTS and its model weights are not bundled. Manifest preparation and trai
 - Windows 10 or Windows 11
 - [uv](https://docs.astral.sh/uv/) available from Command Prompt
 - A configured checkout of the official [Irodori-TTS](https://github.com/Aratako/Irodori-TTS)
-- A running [MiRai-Server-for-Whisper](https://github.com/Snail921/MiRai-Server-for-Whisper)
+- For new transcriptions, a running [MiRai-Server-for-Whisper](https://github.com/Snail921/MiRai-Server-for-Whisper)
 - A GPU supported by Irodori-TTS training and sufficient free storage
 
 ## 3. Installation
@@ -65,11 +65,10 @@ The launcher prefers the checkout in its own folder. The existing sibling layout
 
 ## 4. Starting and stopping
 
-Start the Whisper server, then double-click `start_speaker_training_gui.bat`. The launcher verifies:
+Double-click `start_speaker_training_gui.bat`. The launcher verifies:
 
 - The official Irodori-TTS checkout and training files
 - `uv` and the Irodori-TTS uv environment
-- The Whisper `/health` endpoint
 - GUI port 7862
 
 If the browser does not open automatically, visit <http://127.0.0.1:7862>.
@@ -134,7 +133,7 @@ After manifest preparation completes, verify the base model and settings, then c
 | Setting | Default |
 | --- | ---: |
 | Precision | `fp32` |
-| Batch Size | `16` |
+| Batch Size | `8` |
 | Gradient Accumulation | `1` |
 | DataLoader Workers | `0` |
 | Max Steps | `3000` |
@@ -142,7 +141,7 @@ After manifest preparation completes, verify the base model and settings, then c
 
 Keep DataLoader Workers at `0` on Windows. If memory is insufficient, lower Batch Size and increase Gradient Accumulation.
 
-The Base Model field expects a path to `model.safetensors`. The GUI searches `IRODORI_CHECKPOINT`, `models-cache` under both repositories, and the standard Hugging Face cache for v4.1/v4-Small.
+The Base Model field expects a path to `model.safetensors`. The GUI searches `IRODORI_CHECKPOINT`, `models-cache` under both repositories, and the standard Hugging Face cache for V5 Small.
 
 Training outputs are stored under:
 
@@ -157,7 +156,7 @@ Use `checkpoint_final.speaker.safetensors` with its corresponding base model thr
 Tab **4. Test** synthesizes speech with each saved `*.speaker.safetensors` so you can compare checkpoints by listening.
 
 1. Select a speaker and refresh the saved models.
-2. Select a Speaker Embedding and the matching V4/V4.1-Small base model used for training.
+2. Select a Speaker Embedding and the matching V5 Small base model used for training.
 3. Enter any text and, optionally, a style caption.
 4. Start test synthesis.
 5. When the job reaches `completed` with exit code `0`, the generated audio is loaded into the player and played automatically.
@@ -196,7 +195,7 @@ start_speaker_training_gui.bat
 Select a base checkpoint:
 
 ```bat
-set "IRODORI_CHECKPOINT=D:\models\Irodori-TTS-v4.1-Small\model.safetensors"
+set "IRODORI_CHECKPOINT=D:\models\Irodori-TTS-v5-Small\model.safetensors"
 start_speaker_training_gui.bat
 ```
 
@@ -211,9 +210,9 @@ speaker-training\Speaker name\
 ├─ transcription_review.csv
 ├─ review_state.json
 ├─ approved_metadata.jsonl
-├─ train_manifest.jsonl
+├─ train_manifest_v5.jsonl
 ├─ transcriptions\
-├─ latents\
+├─ latents_v5\
 └─ .jobs\
 
 speaker-embeddings\Speaker\Timestamp\
@@ -249,7 +248,7 @@ Run the appropriate `uv sync --extra ...` command in the official Irodori-TTS di
 
 ### `The Whisper server is not ready`
 
-Start the Whisper server and verify that `MIRAI_WHISPER_URL/health` responds.
+For new transcriptions, start the Whisper server and verify that `MIRAI_WHISPER_URL/health` responds.
 
 ### Clicking a table cell does not play audio
 

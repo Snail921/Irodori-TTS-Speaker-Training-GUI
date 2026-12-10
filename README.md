@@ -1,10 +1,10 @@
-# Irodori-TTS Speaker Training GUI
+# Irodori-TTS V5 Small Speaker Training GUI
 
-Irodori-TTS v4/v4.1向けのSpeaker Inversion学習GUIです。既存のIrodori-TTS環境へ必要ファイルをコピーするだけで利用できます。GUI専用のPython環境は不要です。
+Irodori-TTS V5 Small向けのSpeaker Inversion学習GUIです。既存のIrodori-TTS環境へ必要ファイルをコピーするだけで利用できます。GUI専用のPython環境は不要です。
 
 ## 導入と起動
 
-1. Irodori-TTS本体をセットアップし、Whisperサーバーを起動します（既定: http://127.0.0.1:8000）。
+1. Irodori-TTS V5 Smallの推論環境をセットアップします。新規に文字起こしをする場合はWhisperサーバーも起動します（既定: http://127.0.0.1:8000）。
 2. このリポジトリをZIPでダウンロード・展開し、次の6ファイルを、`train.py` があるIrodori-TTSフォルダへドラッグ＆ドロップします。
 
 ```text
@@ -38,6 +38,16 @@ Irodori-TTS/
   speaker-training/<話者名>/audio/
   speaker-embeddings/<話者名>/<日時>/
 ```
+
+## 既存のデータセットを使う
+
+旧GUIの `speaker-training/<話者名>/` から `audio/`、`metadata.jsonl`、`review_state.json`（保存済みの場合）を、新しいGUIの同じ位置へコピーします。話者名と音声の相対配置を保ってください。レビュー画面で文字起こしと承認状態を確認し、「manifestを作成」から進めます。V5用に `train_manifest_v5.jsonl` と `latents_v5/` を作成します。承認済みデータの学習・試聴にはWhisper接続は不要です。
+
+V5 Smallのモデルが空欄の場合は学習・試聴の両画面で同じベースモデルの `model.safetensors` を選びます。学習後は試聴タブの一覧を更新してチェックポイントを選択します。話し方欄はV5のstyle caption、読み上げ欄は範囲タグを含めたセリフです。採用した `.speaker.safetensors` をV5サーバーの `voices/<話者名>.speaker.safetensors` にコピーすると同じ話者を利用できます。
+
+### 学習時のメモリ
+
+このGUIの学習初期値はfp32、Batch Size 8、WindowsのDataLoader Workers 0です。同じGPUでMiRaiサーバーを起動中に、モデルを読み込む段階でWindowsエラー1455（ページングファイル不足）が出た場合は、MiRaiサーバーをCtrl+Cで終了してから学習を再実行してください。GUIで試聴が終わったらGUIを終了するか、試聴モデルを解放してからサーバーを起動できます。
 
 ## 操作
 

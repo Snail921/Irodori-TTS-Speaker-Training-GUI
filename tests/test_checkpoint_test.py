@@ -88,7 +88,7 @@ class CheckpointTestFunctions(unittest.TestCase):
         self.assertEqual(command[command.index("--seed") + 1], "1234")
         self.assertEqual(command[command.index("--num-steps") + 1], "40")
         self.assertEqual(command[command.index("--ref-embed") + 1], str(self.embedding))
-        self.assertEqual(command[command.index("--caption") + 1], "落ち着いた声")
+        self.assertEqual(command[command.index("--style-caption") + 1], "落ち着いた声")
 
     def test_manual_reload_resets_playback_position(self) -> None:
         output = self.embedding.parent / "sample.wav"

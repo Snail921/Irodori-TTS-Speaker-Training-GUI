@@ -103,7 +103,7 @@ class RuntimeSession:
         for name in ("checkpoint", "ref-embed", "text", "output-wav", "model-device",
                      "codec-device", "model-precision", "codec-precision"):
             parser.add_argument("--" + name, required=True)
-        parser.add_argument("--caption")
+        parser.add_argument("--style-caption")
         parser.add_argument("--num-steps", type=int, default=40)
         parser.add_argument("--seed", type=int, default=1234)
         args = parser.parse_args(command[2:])
@@ -124,7 +124,7 @@ class RuntimeSession:
             print("[worker] Reusing loaded base model and codec", flush=True)
         loaded = time.perf_counter()
         result = self.runtime.synthesize(self.backend.SamplingRequest(
-            text=args.text, caption=args.caption, ref_embed=args.ref_embed,
+            text=args.text, style_caption=args.style_caption, ref_embed=args.ref_embed,
             num_steps=args.num_steps, seed=args.seed,
         ))
         self.backend.save_wav(args.output_wav, result.audio, result.sample_rate)
